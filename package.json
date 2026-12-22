@@ -1,0 +1,41 @@
+{
+  "name": "dsh-corgi-desk-pets",
+  "version": "1.2.0",
+  "type": "module",
+  "description": "Two transparent corgi desk pets floating above the DSH window. Drag them anywhere; they sway while you type, hold still when idle, and after 3 minutes of inactivity turn into black silhouettes that bounce back as photos on the next activity.",
+  "author": "tangbendad",
+  "homepage": "https://github.com/tangbendad/dsh-corgi-desk-pets#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tangbendad/dsh-corgi-desk-pets.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tangbendad/dsh-corgi-desk-pets/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.png"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.png",
+    "preview.jpg",
+    "dog_left_2x.png",
+    "dog_right_2x.png",
+    "README.md"
+  ],
+  "engines": { "dsh": "^0.3.0-rc.4" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-conversation"]
+    }
+  }
+}
