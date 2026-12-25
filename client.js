@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/corgi-desk-pets',
+  id: 'dsh-corgi-desk-pets',
   factory(require) {
     const React = require('react');
     const h = React.createElement;

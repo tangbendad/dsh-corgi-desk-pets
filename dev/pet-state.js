@@ -21,7 +21,20 @@ export const PET_TIMING = Object.freeze({
   typingDecayMs: 1300,
   sleepAfterMs: 3 * 60 * 1000,
   wakeMs: 1800,
+  barkMs: 1400,
+  smileMs: 1600,
 });
+
+/**
+ * Outfit variants, in double-click cycle order. 'original' is the photo pair,
+ * 'newyear' is the red Tang suit, 'racing' is the kart-racing suit.
+ */
+export const PET_SKINS = Object.freeze(['original', 'newyear', 'racing']);
+
+export function nextSkin(current) {
+  const index = PET_SKINS.indexOf(current);
+  return PET_SKINS[(index + 1) % PET_SKINS.length];
+}
 
 function positiveFinite(value, fallback) {
   return Number.isFinite(value) && value > 0 ? value : fallback;

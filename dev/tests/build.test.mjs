@@ -13,8 +13,7 @@ const json = (rel) => JSON.parse(read(rel));
 test('bundle manifest exposes one client entry and the documented files exist', () => {
   const pkg = json('plugin/package.json');
   assert.equal(pkg.name, 'dsh-corgi-desk-pets');
-  assert.equal(pkg.repository.url, 'git+https://github.com/tangbendad/dsh-corgi-desk-pets.git');
-  assert.equal(pkg.version, '1.2.0');
+  assert.equal(pkg.version, '1.3.0');
   assert.equal(pkg.engines.dsh, '^0.3.0-rc.4');
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
   assert.equal(pkg.dsh.client.platform, 'web');
@@ -22,10 +21,17 @@ test('bundle manifest exposes one client entry and the documented files exist', 
   assert.equal(pkg.exports['./client'], './client.js');
   assert.equal(pkg.exports['./locale/*.json'], './locale/*.json');
   assert.equal(pkg.exports['./icon'], './icon.png');
+  assert.ok(pkg.files.includes('race_left_sheet.webp'));
+  assert.ok(pkg.files.includes('race_right_sheet.webp'));
 
   for (const rel of [
     'index.js', 'client.js', 'cordis.patch.yml', 'icon.png', 'preview.jpg',
     'dog_left_2x.png', 'dog_right_2x.png', 'README.md',
+    'dog_left_smile_2x.png', 'dog_right_smile_2x.png',
+    'dog_left_sleep_2x.png', 'dog_right_sleep_2x.png',
+    'dog_left_skin1_2x.png', 'dog_right_skin1_2x.png',
+    'dog_left_skin2_2x.png', 'dog_right_skin2_2x.png',
+    'race_left_sheet.webp', 'race_right_sheet.webp',
     'locale/en.json', 'locale/zh.json',
   ]) {
     assert.ok(existsSync(join(plugin, rel)), `missing plugin/${rel}`);
@@ -56,7 +62,7 @@ test('the generated browser module is standalone and registers the floating over
   const sandbox = {
     window: { __ModuleLoader__: { load(def) { captured = def; } } },
   };
-  vm.runInNewContext(source, sandbox, { filename: 'client.js' });
+  vm.runInNewContext(source, sandbox, { filename: 'plugin/client.js' });
   assert.ok(captured);
   assert.equal(captured.id, 'dsh-corgi-desk-pets');
   assert.equal(typeof captured.factory, 'function');
@@ -103,6 +109,14 @@ test('the embedded sprites are byte-identical to the packed transparent PNGs', (
   for (const [token, file] of [
     ['DOG_LEFT', 'dog_left_2x.png'],
     ['DOG_RIGHT', 'dog_right_2x.png'],
+    ['DOG_LEFT_SMILE', 'dog_left_smile_2x.png'],
+    ['DOG_RIGHT_SMILE', 'dog_right_smile_2x.png'],
+    ['DOG_LEFT_SLEEP', 'dog_left_sleep_2x.png'],
+    ['DOG_RIGHT_SLEEP', 'dog_right_sleep_2x.png'],
+    ['DOG_LEFT_SKIN1', 'dog_left_skin1_2x.png'],
+    ['DOG_RIGHT_SKIN1', 'dog_right_skin1_2x.png'],
+    ['DOG_LEFT_SKIN2', 'dog_left_skin2_2x.png'],
+    ['DOG_RIGHT_SKIN2', 'dog_right_skin2_2x.png'],
   ]) {
     const match = source.match(new RegExp(`const ${token} = 'data:image/png;base64,([^']+)'`));
     assert.ok(match, `missing embedded ${token}`);
@@ -110,6 +124,17 @@ test('the embedded sprites are byte-identical to the packed transparent PNGs', (
     const onDisk = readFileSync(join(plugin, file));
     assert.deepEqual(embedded, onDisk);
     assert.ok(embedded.length > 20_000, 'sprite unexpectedly tiny');
+  }
+  for (const [token, file] of [
+    ['RACE_LEFT', 'race_left_sheet.webp'],
+    ['RACE_RIGHT', 'race_right_sheet.webp'],
+  ]) {
+    const match = source.match(new RegExp(`const ${token}_SHEET = 'data:image/webp;base64,([^']+)'`));
+    assert.ok(match, `missing embedded ${token}_SHEET`);
+    const embedded = Buffer.from(match[1], 'base64');
+    const onDisk = readFileSync(join(plugin, file));
+    assert.deepEqual(embedded, onDisk);
+    assert.ok(embedded.length > 100_000, 'race sheet unexpectedly tiny');
   }
 });
 

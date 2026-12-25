@@ -1,6 +1,6 @@
 # 柯基桌面宠物 · Corgi desk pets
 
-`@local/corgi-desk-pets` 把用户照片里的两只柯基抠成透明素材，作为一对**悬浮在 DSH 窗口内、可拖动**的桌面宠物。它们注册在全局悬浮层 `shell.overlay`，因此新会话空白首屏、已有对话和其他页面都能看到。
+`dsh-corgi-desk-pets` 把用户照片里的两只柯基抠成透明素材，作为一对**悬浮在 DSH 窗口内、可拖动**的桌面宠物。它们注册在全局悬浮层 `shell.overlay`，因此新会话空白首屏、已有对话和其他页面都能看到。
 
 ![预览](preview.jpg)
 
@@ -30,12 +30,12 @@
 - 页面重新可见时会重新对齐计时器；后台节流导致休眠计时 overdue 时，下一次活动仍会先补上 `sleeping → waking` 的弹跳。
 - 遵循系统“减少动态效果”设置：开启时不播放赛车/摇摆/弹跳，仅切换图片。
 - 图片以 data URL 内嵌在 `client.js` 中，无外链、无网络请求、无额外依赖；不会读取草稿、消息或其他插件的数据。
-- 阈值与时长定义在 `src/pet-state.js` 的 `PET_TIMING`；皮肤顺序在 `PET_SKINS`。
+- 阈值与时长定义在 `dev/pet-state.js` 的 `PET_TIMING`；皮肤顺序在 `PET_SKINS`。
 
 ## 文件
 
 - `index.js`：Host 半（无运行逻辑，仅提供 bundle 行）
-- `client.js`：由 `client.template.js`、`src/pet-state.js` 和全部素材构建的单文件浏览器模块（约 1.9 MB，所有表情/皮肤/动画帧内嵌）
+- `client.js`：由 `dev/client.template.js`、`dev/pet-state.js` 和全部素材构建的单文件浏览器模块（约 1.9 MB，所有表情/皮肤/动画帧内嵌）
 - `dog_left_2x.png` / `dog_right_2x.png`：原皮透明抠图（2x）
 - `dog_left_smile_2x.png` / `dog_right_smile_2x.png`：点击微笑表情（2x）
 - `dog_left_sleep_2x.png` / `dog_right_sleep_2x.png`：睡衣睡觉表情（2x）
@@ -46,19 +46,21 @@
 - `cordis.patch.yml`：bundle 挂载：`id: corgi-desk-pets`
 - `locale/zh.json`、`locale/en.json`：插件管理器中英双语标题与说明
 
-工程源码在 bundle 的上一级目录：`client.template.js`、`src/pet-state.js`、`tests/pet-state.test.mjs`、`build-client.mjs`。
+工程源码在 `dev/`：`client.template.js`、`pet-state.js`、`tests/`、`build-client.mjs`。
 
 ## 构建与验收
 
+在仓库根目录执行：
+
 ```powershell
-node D:\KimiOtherSession\corgi-pet\build-client.mjs
-node --test D:\KimiOtherSession\corgi-pet\tests\pet-state.test.mjs D:\KimiOtherSession\corgi-pet\tests\build.test.mjs
-node --check D:\KimiOtherSession\corgi-pet\plugin\client.js
+node dev/build-client.mjs
+node --test dev/tests/pet-state.test.mjs dev/tests/build.test.mjs
+node --check client.js
 ```
 
 ## 停用与移除
 
-- **暂时停用**：Plugins 页关闭“柯基桌面宠物”，或把 bundle `@local/corgi-desk-pets` 设为停用。
+- **暂时停用**：Plugins 页关闭“柯基桌面宠物”，或把 bundle `dsh-corgi-desk-pets` 设为停用。
 - **彻底移除**：Plugins 页卸载 bundle。已保存的拖动位置与皮肤选择只是两条浏览器 localStorage 记录。
 - **回改前的版本**：备份位于 `D:\KimiOtherSession\corgi-pet\backup\`。
 

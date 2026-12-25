@@ -10,6 +10,25 @@ window.__ModuleLoader__.load({
     // data URLs, so the pets never fetch anything from the network.
     const DOG_LEFT = '__DOG_LEFT_B64__';
     const DOG_RIGHT = '__DOG_RIGHT_B64__';
+    const DOG_LEFT_SMILE = '__DOG_LEFT_SMILE_B64__';
+    const DOG_RIGHT_SMILE = '__DOG_RIGHT_SMILE_B64__';
+    const DOG_LEFT_SLEEP = '__DOG_LEFT_SLEEP_B64__';
+    const DOG_RIGHT_SLEEP = '__DOG_RIGHT_SLEEP_B64__';
+    const DOG_LEFT_SKIN1 = '__DOG_LEFT_SKIN1_B64__';
+    const DOG_RIGHT_SKIN1 = '__DOG_RIGHT_SKIN1_B64__';
+    const DOG_LEFT_SKIN2 = '__DOG_LEFT_SKIN2_B64__';
+    const DOG_RIGHT_SKIN2 = '__DOG_RIGHT_SKIN2_B64__';
+    const RACE_LEFT_SHEET = '__RACE_LEFT_B64__';
+    const RACE_RIGHT_SHEET = '__RACE_RIGHT_B64__';
+
+    // Natural 2x dimensions per side and outfit variant (CSS px = half).
+    const DOG_DIMS = {
+      left: { original: [135, 184], smile: [135, 184], sleep: [135, 184], newyear: [127, 184], racing: [132, 184] },
+      right: { original: [115, 196], smile: [106, 196], sleep: [108, 196], newyear: [111, 196], racing: [105, 196] },
+    };
+    const RACE_DIMS = { left: [270, 220], right: [233, 181] };
+    const RACE_FRAMES = 51;
+    const raceAvailable = !!RACE_LEFT_SHEET && !!RACE_RIGHT_SHEET;
 
     const CSS = `
 .corgi-pets {
@@ -29,6 +48,41 @@ window.__ModuleLoader__.load({
   touch-action: none;
   --corgi-sway-left: 0deg;
   --corgi-sway-right: 0deg;
+}
+.corgi-pet-bubble {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) scale(.86);
+  padding: 4px 12px 5px;
+  border: 2px solid #412d23;
+  border-radius: 999px;
+  background: #fffcf7;
+  color: #3d2a21;
+  font: 700 13px/1.25 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(48, 34, 25, .18);
+  transition: opacity .22s ease, transform .22s cubic-bezier(.3, 1.4, .5, 1);
+  z-index: 5;
+}
+.corgi-pet-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 10px;
+  height: 10px;
+  transform: translateX(-50%) rotate(45deg);
+  border-right: 2px solid #412d23;
+  border-bottom: 2px solid #412d23;
+  background: #fffcf7;
+}
+.corgi-pets[data-phase="typing"] .corgi-pet-bubble {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
 }
 .corgi-pet {
   position: relative;
@@ -68,6 +122,10 @@ window.__ModuleLoader__.load({
 .corgi-pets[data-phase="typing"] .corgi-pet__sway {
   will-change: transform;
 }
+.corgi-pets[data-phase="typing"] .corgi-pet__photo {
+  opacity: 0;
+  transition: opacity .18s ease;
+}
 .corgi-pet__hop {
   position: relative;
   display: block;
@@ -100,8 +158,26 @@ window.__ModuleLoader__.load({
 .corgi-pet__shade {
   z-index: 1;
   opacity: 0;
-  filter: brightness(0) drop-shadow(0 0 1px rgba(255, 255, 255, .58)) drop-shadow(0 0 9px rgba(255, 255, 255, .16));
   transition: opacity .7s ease;
+}
+.corgi-pet__race {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-position-x: 0;
+  pointer-events: none;
+  display: none;
+  z-index: 3;
+}
+.corgi-pets[data-phase="typing"] .corgi-pet__race {
+  display: block;
+  animation: corgi-race-play 5.1s steps(51) infinite;
+}
+@keyframes corgi-race-play {
+  from { background-position-x: 0; }
+  to { background-position-x: var(--race-sheet-span); }
 }
 .corgi-pet__shadow {
   position: absolute;
@@ -207,6 +283,8 @@ window.__ModuleLoader__.load({
     transition: none !important;
   }
   .corgi-pet__sway { transform: none !important; }
+  .corgi-pets[data-phase="typing"] .corgi-pet__race { animation: none !important; display: none !important; }
+  .corgi-pet-bubble { display: none !important; }
   .corgi-pets[data-phase="sleeping"] .corgi-pet__photo { opacity: 0 !important; transform: none !important; }
   .corgi-pets[data-phase="sleeping"] .corgi-pet__shade { opacity: 1 !important; }
   .corgi-pets[data-phase="sleeping"] .corgi-pet__shadow { opacity: .55 !important; }
@@ -266,18 +344,49 @@ window.__ModuleLoader__.load({
       } catch (error) {}
     }
 
-    function Corgi({ side, src }) {
+    const SKIN_STORAGE_KEY = 'corgi-desk-pets.skin.v1';
+
+    function readSavedSkin() {
+      try {
+        const raw = window.localStorage.getItem(SKIN_STORAGE_KEY);
+        return PET_SKINS.includes(raw) ? raw : 'original';
+      } catch (error) {
+        return 'original';
+      }
+    }
+
+    function saveSkin(skin) {
+      try {
+        window.localStorage.setItem(SKIN_STORAGE_KEY, skin);
+      } catch (error) {}
+    }
+
+    function Corgi({ side, src, shadeSrc, dims, race }) {
+      const bodyStyle = { width: dims[0] + 'px', height: dims[1] + 'px' };
       return h('div', { className: 'corgi-pet corgi-pet--' + side },
         h('div', { className: 'corgi-pet__sway' },
           h('div', { className: 'corgi-pet__hop' },
-            h('div', { className: 'corgi-pet__body' },
+            h('div', { className: 'corgi-pet__body', style: bodyStyle },
               h('img', {
                 className: 'corgi-pet__photo', src, alt: '', draggable: false,
               }),
               h('img', {
-                className: 'corgi-pet__shade', src, alt: '', draggable: false,
+                className: 'corgi-pet__shade', src: shadeSrc, alt: '', draggable: false,
                 'aria-hidden': true,
               }),
+              race ? h('div', {
+                className: 'corgi-pet__race',
+                style: {
+                  backgroundImage: 'url(' + race.sheet + ')',
+                  backgroundSize: race.sheetSize[0] + 'px ' + race.sheetSize[1] + 'px',
+                  width: race.dims[0] + 'px',
+                  height: race.dims[1] + 'px',
+                  left: '50%',
+                  bottom: 0,
+                  transform: 'translateX(-50%)',
+                  '--race-sheet-span': -(race.frames * race.dims[0]) + 'px',
+                },
+              }) : null,
             ),
           ),
         ),
@@ -290,10 +399,33 @@ window.__ModuleLoader__.load({
       const [reducedMotion, setReducedMotion] = React.useState(prefersReducedMotion);
       const [position, setPosition] = React.useState(null);
       const [dragging, setDragging] = React.useState(false);
+      const [skin, setSkin] = React.useState(readSavedSkin);
+      const [smileUntil, setSmileUntil] = React.useState(0);
       const rootRef = React.useRef(null);
       const controllerRef = React.useRef(null);
+      const skinRef = React.useRef(null);
+      const lastClickRef = React.useRef(0);
+      const smileTimerRef = React.useRef(0);
       const swayRef = React.useRef({ running: false, raf: 0, t: 0, amp: 0, target: 0, last: 0 });
       const dragRef = React.useRef(null);
+
+      if (skinRef.current === null) skinRef.current = skin;
+
+      const cycleSkin = () => {
+        const next = nextSkin(skinRef.current);
+        skinRef.current = next;
+        setSkin(next);
+        saveSkin(next);
+      };
+
+      const showSmile = () => {
+        if (smileTimerRef.current) window.clearTimeout(smileTimerRef.current);
+        setSmileUntil(Date.now() + PET_TIMING.smileMs);
+        smileTimerRef.current = window.setTimeout(() => {
+          smileTimerRef.current = 0;
+          setSmileUntil(0);
+        }, PET_TIMING.smileMs);
+      };
 
       React.useEffect(() => {
         const controller = createPetController({
@@ -406,7 +538,22 @@ window.__ModuleLoader__.load({
             }
           } catch (error) {}
         }
-        if (persist && drag.moved) savePosition({ x: drag.lastX, y: drag.lastY });
+        if (drag.moved) {
+          if (persist) savePosition({ x: drag.lastX, y: drag.lastY });
+        } else if (event && event.type === 'pointerup') {
+          // A click without movement: smile on a single click, cycle the
+          // outfit when a second click follows within 350ms (double-click).
+          const now = performance.now();
+          if (now - lastClickRef.current < 350) {
+            lastClickRef.current = 0;
+            if (smileTimerRef.current) { window.clearTimeout(smileTimerRef.current); smileTimerRef.current = 0; }
+            setSmileUntil(0);
+            cycleSkin();
+          } else {
+            lastClickRef.current = now;
+            showSmile();
+          }
+        }
         setDragging(false);
       };
 
@@ -436,7 +583,9 @@ window.__ModuleLoader__.load({
           sway.raf = 0;
         };
 
-        sway.target = phase === PET_PHASE.TYPING && !reduced ? 1 : 0;
+        // The kart-racing sheet carries the typing animation; the sway loop is
+        // only the fallback for environments where the sheet did not load.
+        sway.target = phase === PET_PHASE.TYPING && !reduced && !raceAvailable ? 1 : 0;
 
         if (phase === PET_PHASE.SLEEPING || phase === PET_PHASE.WAKING) {
           stopAnimationFrame();
@@ -486,6 +635,35 @@ window.__ModuleLoader__.load({
         sway.raf = 0;
       }, []);
 
+      const smileActive = smileUntil > 0;
+      const racing = phase === PET_PHASE.TYPING && !reducedMotion;
+      const variant = smileActive ? 'smile' : (skin === 'newyear' ? 'newyear' : skin === 'racing' ? 'racing' : 'original');
+      const bodyDims = (side) => {
+        if (racing) {
+          const race = RACE_DIMS[side];
+          return [race[0] / 2, race[1] / 2];
+        }
+        const d = DOG_DIMS[side][variant];
+        return [d[0] / 2, d[1] / 2];
+      };
+      const photoFor = (side) => {
+        const pool = side === 'left'
+          ? { original: DOG_LEFT, smile: DOG_LEFT_SMILE, newyear: DOG_LEFT_SKIN1, racing: DOG_LEFT_SKIN2 }
+          : { original: DOG_RIGHT, smile: DOG_RIGHT_SMILE, newyear: DOG_RIGHT_SKIN1, racing: DOG_RIGHT_SKIN2 };
+        return pool[variant] || pool.original;
+      };
+      const raceFor = (side) => {
+        const sheet = side === 'left' ? RACE_LEFT_SHEET : RACE_RIGHT_SHEET;
+        if (!sheet) return null;
+        const dims = RACE_DIMS[side];
+        return {
+          sheet,
+          sheetSize: [dims[0] * RACE_FRAMES, dims[1]],
+          dims: [dims[0] / 2, dims[1] / 2],
+          frames: RACE_FRAMES,
+        };
+      };
+
       return h('div', {
         ref: rootRef,
         className: 'corgi-pets',
@@ -507,8 +685,21 @@ window.__ModuleLoader__.load({
         onLostPointerCapture,
       },
         h('style', null, CSS),
-        h(Corgi, { side: 'left', src: DOG_LEFT }),
-        h(Corgi, { side: 'right', src: DOG_RIGHT }),
+        h('div', { className: 'corgi-pet-bubble', 'aria-hidden': true }, '汪汪汪~'),
+        h(Corgi, {
+          side: 'left',
+          src: photoFor('left'),
+          shadeSrc: DOG_LEFT_SLEEP,
+          dims: bodyDims('left'),
+          race: racing ? raceFor('left') : null,
+        }),
+        h(Corgi, {
+          side: 'right',
+          src: photoFor('right'),
+          shadeSrc: DOG_RIGHT_SLEEP,
+          dims: bodyDims('right'),
+          race: racing ? raceFor('right') : null,
+        }),
       );
     }
 

@@ -1,5 +1,5 @@
 {
-  "name": "@local/corgi-desk-pets",
+  "name": "dsh-corgi-desk-pets",
   "version": "1.3.0",
   "private": true,
   "type": "module",
@@ -27,6 +27,8 @@
     "dog_right_skin1_2x.png",
     "dog_left_skin2_2x.png",
     "dog_right_skin2_2x.png",
+    "race_left_sheet.webp",
+    "race_right_sheet.webp",
     "README.md"
   ],
   "engines": {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createPetController, PET_PHASE, PET_TIMING } from '../pet-state.js';
+import { createPetController, nextSkin, PET_PHASE, PET_SKINS, PET_TIMING } from '../pet-state.js';
 
 class FakeClock {
   constructor(start = 1000) {
@@ -181,4 +181,14 @@ test('default timing describes the documented 1.3 second settle and 3 minute nap
   assert.equal(PET_TIMING.typingDecayMs, 1300);
   assert.equal(PET_TIMING.sleepAfterMs, 180000);
   assert.equal(PET_TIMING.wakeMs, 1800);
+  assert.equal(PET_TIMING.barkMs, 1400);
+  assert.equal(PET_TIMING.smileMs, 1600);
+});
+
+test('skin cycle walks original -> newyear -> racing and wraps around', () => {
+  assert.deepEqual([...PET_SKINS], ['original', 'newyear', 'racing']);
+  assert.equal(nextSkin('original'), 'newyear');
+  assert.equal(nextSkin('newyear'), 'racing');
+  assert.equal(nextSkin('racing'), 'original');
+  assert.equal(nextSkin('unknown'), 'original');
 });
