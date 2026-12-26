@@ -384,7 +384,7 @@ window.__ModuleLoader__.load({
                   left: '50%',
                   bottom: 0,
                   transform: 'translateX(-50%)',
-                  '--race-sheet-span': -(race.frames * race.dims[0]) + 'px',
+                  '--race-sheet-span': -race.sheetSize[0] + 'px',
                 },
               }) : null,
             ),
@@ -655,11 +655,11 @@ window.__ModuleLoader__.load({
       const raceFor = (side) => {
         const sheet = side === 'left' ? RACE_LEFT_SHEET : RACE_RIGHT_SHEET;
         if (!sheet) return null;
-        const dims = RACE_DIMS[side];
+        const layout = raceRenderMetrics(RACE_DIMS[side], RACE_FRAMES);
         return {
           sheet,
-          sheetSize: [dims[0] * RACE_FRAMES, dims[1]],
-          dims: [dims[0] / 2, dims[1] / 2],
+          sheetSize: layout.sheetSize,
+          dims: layout.dims,
           frames: RACE_FRAMES,
         };
       };

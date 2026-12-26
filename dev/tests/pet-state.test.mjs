@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createPetController, nextSkin, PET_PHASE, PET_SKINS, PET_TIMING } from '../pet-state.js';
+import {
+  createPetController, nextSkin, PET_PHASE, PET_SKINS, PET_TIMING, raceRenderMetrics,
+} from '../pet-state.js';
 
 class FakeClock {
   constructor(start = 1000) {
@@ -191,4 +193,16 @@ test('skin cycle walks original -> newyear -> racing and wraps around', () => {
   assert.equal(nextSkin('newyear'), 'racing');
   assert.equal(nextSkin('racing'), 'original');
   assert.equal(nextSkin('unknown'), 'original');
+});
+
+test('race sprite sheets use half-resolution CSS frames without cropping', () => {
+  const left = raceRenderMetrics([270, 220], 51);
+  assert.deepEqual(left, { dims: [135, 110], sheetSize: [6885, 110] });
+  assert.equal(left.sheetSize[0], left.dims[0] * 51);
+  assert.equal(left.sheetSize[1], left.dims[1]);
+
+  const right = raceRenderMetrics([233, 181], 51);
+  assert.deepEqual(right, { dims: [116.5, 90.5], sheetSize: [5941.5, 90.5] });
+  assert.equal(right.sheetSize[0], right.dims[0] * 51);
+  assert.equal(right.sheetSize[1], right.dims[1]);
 });

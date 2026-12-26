@@ -36,6 +36,23 @@ export function nextSkin(current) {
   return PET_SKINS[(index + 1) % PET_SKINS.length];
 }
 
+/**
+ * Converts a 2x sprite-sheet frame to the CSS geometry used by the browser
+ * overlay. The sheet uses the same half-resolution scale as its viewport, so
+ * the viewport shows one complete frame instead of a single quadrant.
+ * @param {[number, number]} frameSize Natural 2x frame size in pixels.
+ * @param {number} frameCount Number of frames in the horizontal sheet.
+ * @returns {{dims: [number, number], sheetSize: [number, number]}}
+ */
+export function raceRenderMetrics(frameSize, frameCount) {
+  const width = frameSize[0] / 2;
+  const height = frameSize[1] / 2;
+  return {
+    dims: [width, height],
+    sheetSize: [width * frameCount, height],
+  };
+}
+
 function positiveFinite(value, fallback) {
   return Number.isFinite(value) && value > 0 ? value : fallback;
 }

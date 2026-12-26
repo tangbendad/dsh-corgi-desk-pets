@@ -13,7 +13,7 @@ const json = (rel) => JSON.parse(read(rel));
 test('bundle manifest exposes one client entry and the documented files exist', () => {
   const pkg = json('plugin/package.json');
   assert.equal(pkg.name, 'dsh-corgi-desk-pets');
-  assert.equal(pkg.version, '1.3.0');
+  assert.equal(pkg.version, '1.3.1');
   assert.equal(pkg.engines.dsh, '^0.3.0-rc.4');
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
   assert.equal(pkg.dsh.client.platform, 'web');
