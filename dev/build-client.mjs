@@ -1,6 +1,6 @@
 // Builds client.js at the repository root from the browser template, the tested state machine,
 // and the transparent corgi sprites (photos, outfits, expressions, sleep and
-// the kart-racing sheets). The generated browser module is standalone: every
+// the joint kart-racing sheet). The generated browser module is standalone: every
 // asset is inlined as a data URL, so the pets never fetch anything.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -26,8 +26,7 @@ const assets = [
   ['__DOG_RIGHT_SKIN1_B64__', 'dog_right_skin1_2x.png', 'image/png'],
   ['__DOG_LEFT_SKIN2_B64__', 'dog_left_skin2_2x.png', 'image/png'],
   ['__DOG_RIGHT_SKIN2_B64__', 'dog_right_skin2_2x.png', 'image/png'],
-  ['__RACE_LEFT_B64__', 'race_left_sheet.webp', 'image/webp'],
-  ['__RACE_RIGHT_B64__', 'race_right_sheet.webp', 'image/webp'],
+  ['__RACE_PAIR_B64__', 'race_pair_sheet.webp', 'image/webp'],
 ];
 
 function replaceOnce(source, token, value) {

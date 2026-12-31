@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  createPetController, nextSkin, PET_PHASE, PET_SKINS, PET_TIMING, raceRenderMetrics,
+  createPetController, nextSkin, PET_PHASE, PET_SKINS, PET_TIMING,
+  raceKeyframesCss, raceRenderMetrics,
 } from '../pet-state.js';
 
 class FakeClock {
@@ -195,14 +196,37 @@ test('skin cycle walks original -> newyear -> racing and wraps around', () => {
   assert.equal(nextSkin('unknown'), 'original');
 });
 
-test('race sprite sheets use half-resolution CSS frames without cropping', () => {
-  const left = raceRenderMetrics([270, 220], 51);
-  assert.deepEqual(left, { dims: [135, 110], sheetSize: [6885, 110] });
-  assert.equal(left.sheetSize[0], left.dims[0] * 51);
-  assert.equal(left.sheetSize[1], left.dims[1]);
+test('the joint race sheet uses a multi-column, half-resolution CSS grid', () => {
+  const pair = raceRenderMetrics([602, 300], 51, 8, 0.86);
+  assert.deepEqual(pair, {
+    dims: [259, 129],
+    sheetSize: [2072, 903],
+    columns: 8,
+    rows: 7,
+  });
+  assert.equal(pair.sheetSize[0], pair.dims[0] * pair.columns);
+  assert.equal(pair.sheetSize[1], pair.dims[1] * pair.rows);
 
-  const right = raceRenderMetrics([233, 181], 51);
-  assert.deepEqual(right, { dims: [116.5, 90.5], sheetSize: [5941.5, 90.5] });
-  assert.equal(right.sheetSize[0], right.dims[0] * 51);
-  assert.equal(right.sheetSize[1], right.dims[1]);
+  const unscaled = raceRenderMetrics([270, 220], 51, 8);
+  assert.deepEqual(unscaled, {
+    dims: [135, 110],
+    sheetSize: [1080, 770],
+    columns: 8,
+    rows: 7,
+  });
+});
+
+test('the race keyframes visit all 51 cells once and hold the last frame', () => {
+  const layout = raceRenderMetrics([602, 300], 51, 8, 0.86);
+  const css = raceKeyframesCss(layout, 51);
+  assert.match(css, /^@keyframes corgi-race-play \{/);
+  assert.match(css, /0\.0000% \{ background-position: 0px 0px; \}/);
+  assert.match(css, /1\.9608% \{ background-position: -259px 0px; \}/);
+  assert.match(css, /98\.0392% \{ background-position: -518px -774px; \}/);
+  assert.match(css, /100% \{ background-position: -518px -774px; \}/);
+  const positions = [...css.matchAll(/background-position: (-?\d+)px (-?\d+)px/g)]
+    .map((match) => `${match[1]},${match[2]}`);
+  assert.equal(positions.length, 52);
+  assert.equal(new Set(positions.slice(0, 51)).size, 51);
+  assert.equal(positions[51], positions[50]);
 });

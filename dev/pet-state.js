@@ -37,20 +37,52 @@ export function nextSkin(current) {
 }
 
 /**
- * Converts a 2x sprite-sheet frame to the CSS geometry used by the browser
- * overlay. The sheet uses the same half-resolution scale as its viewport, so
- * the viewport shows one complete frame instead of a single quadrant.
+ * Converts a 2x, multi-column sprite-sheet frame to the CSS geometry used by
+ * the browser overlay. The CSS viewport shows exactly one complete frame.
  * @param {[number, number]} frameSize Natural 2x frame size in pixels.
- * @param {number} frameCount Number of frames in the horizontal sheet.
- * @returns {{dims: [number, number], sheetSize: [number, number]}}
+ * @param {number} frameCount Number of frames in the sheet.
+ * @param {number} [columns] Number of frame columns in the sheet.
+ * @param {number} [scale] Optional display scale relative to the 1x CSS size.
+ * @returns {{dims: [number, number], sheetSize: [number, number], columns: number, rows: number}}
  */
-export function raceRenderMetrics(frameSize, frameCount) {
-  const width = frameSize[0] / 2;
-  const height = frameSize[1] / 2;
+export function raceRenderMetrics(frameSize, frameCount, columns = 1, scale = 1) {
+  const count = Math.max(1, Math.floor(frameCount));
+  const cols = Math.max(1, Math.min(count, Math.floor(columns)));
+  const rows = Math.ceil(count / cols);
+  const zoom = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  const width = Math.round((frameSize[0] / 2) * zoom);
+  const height = Math.round((frameSize[1] / 2) * zoom);
   return {
     dims: [width, height],
-    sheetSize: [width * frameCount, height],
+    sheetSize: [width * cols, height * rows],
+    columns: cols,
+    rows,
   };
+}
+
+/**
+ * Builds the discrete keyframes for a multi-column sprite sheet. A stepped
+ * timing function holds each frame's position for its full slice of the loop.
+ * @param {{dims: [number, number], columns: number}} metrics
+ * @param {number} frameCount
+ * @param {string} [name]
+ * @returns {string}
+ */
+export function raceKeyframesCss(metrics, frameCount, name = 'corgi-race-play') {
+  const { columns, dims } = metrics;
+  const lines = [`@keyframes ${name} {`];
+  for (let index = 0; index < frameCount; index += 1) {
+    const x = -(index % columns) * dims[0];
+    const y = -Math.floor(index / columns) * dims[1];
+    const percent = ((index / frameCount) * 100).toFixed(4);
+    lines.push(`  ${percent}% { background-position: ${x}px ${y}px; }`);
+  }
+  const last = frameCount - 1;
+  const lastX = -(last % columns) * dims[0];
+  const lastY = -Math.floor(last / columns) * dims[1];
+  lines.push(`  100% { background-position: ${lastX}px ${lastY}px; }`);
+  lines.push('}');
+  return lines.join('\n');
 }
 
 function positiveFinite(value, fallback) {

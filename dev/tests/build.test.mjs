@@ -13,16 +13,17 @@ const json = (rel) => JSON.parse(read(rel));
 test('bundle manifest exposes one client entry and the documented files exist', () => {
   const pkg = json('plugin/package.json');
   assert.equal(pkg.name, 'dsh-corgi-desk-pets');
-  assert.equal(pkg.version, '1.3.1');
-  assert.equal(pkg.engines.dsh, '^0.3.0-rc.4');
+  assert.equal(pkg.version, '1.4.0');
+  assert.equal(pkg.engines.dsh, '^0.4.0-rc.2');
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
   assert.equal(pkg.dsh.client.platform, 'web');
   assert.equal(pkg.dsh.client.immediately, true);
   assert.equal(pkg.exports['./client'], './client.js');
   assert.equal(pkg.exports['./locale/*.json'], './locale/*.json');
   assert.equal(pkg.exports['./icon'], './icon.png');
-  assert.ok(pkg.files.includes('race_left_sheet.webp'));
-  assert.ok(pkg.files.includes('race_right_sheet.webp'));
+  assert.ok(pkg.files.includes('race_pair_sheet.webp'));
+  assert.ok(!pkg.files.includes('race_left_sheet.webp'));
+  assert.ok(!pkg.files.includes('race_right_sheet.webp'));
 
   for (const rel of [
     'index.js', 'client.js', 'cordis.patch.yml', 'icon.png', 'preview.jpg',
@@ -31,10 +32,13 @@ test('bundle manifest exposes one client entry and the documented files exist', 
     'dog_left_sleep_2x.png', 'dog_right_sleep_2x.png',
     'dog_left_skin1_2x.png', 'dog_right_skin1_2x.png',
     'dog_left_skin2_2x.png', 'dog_right_skin2_2x.png',
-    'race_left_sheet.webp', 'race_right_sheet.webp',
+    'race_pair_sheet.webp',
     'locale/en.json', 'locale/zh.json',
   ]) {
     assert.ok(existsSync(join(plugin, rel)), `missing plugin/${rel}`);
+  }
+  for (const stale of ['race_left_sheet.webp', 'race_right_sheet.webp']) {
+    assert.ok(!existsSync(join(plugin, stale)), `obsolete sprite still present: ${stale}`);
   }
   assert.match(read('plugin/cordis.patch.yml'), /id: corgi-desk-pets/);
   assert.match(read('plugin/cordis.patch.yml'), /name: 'dsh-corgi-desk-pets'/);
@@ -102,6 +106,10 @@ test('the generated browser module is standalone and registers the floating over
   assert.match(source, /POSITION_STORAGE_KEY/);
   assert.match(source, /data-dragging/);
   assert.doesNotMatch(source, /conversation\.composer\.dock/);
+  assert.match(source, /RACE_PAIR_KEYFRAMES = raceKeyframesCss\(RACE_PAIR_LAYOUT, RACE_PAIR_FRAMES\)/);
+  assert.match(source, /className: 'corgi-pet__race-pair'/);
+  assert.doesNotMatch(source, /corgi-pet-bubble/);
+  assert.doesNotMatch(source, /汪汪/);
 });
 
 test('the embedded sprites are byte-identical to the packed transparent PNGs', () => {
@@ -125,17 +133,22 @@ test('the embedded sprites are byte-identical to the packed transparent PNGs', (
     assert.deepEqual(embedded, onDisk);
     assert.ok(embedded.length > 20_000, 'sprite unexpectedly tiny');
   }
-  for (const [token, file] of [
-    ['RACE_LEFT', 'race_left_sheet.webp'],
-    ['RACE_RIGHT', 'race_right_sheet.webp'],
-  ]) {
-    const match = source.match(new RegExp(`const ${token}_SHEET = 'data:image/webp;base64,([^']+)'`));
-    assert.ok(match, `missing embedded ${token}_SHEET`);
-    const embedded = Buffer.from(match[1], 'base64');
-    const onDisk = readFileSync(join(plugin, file));
-    assert.deepEqual(embedded, onDisk);
-    assert.ok(embedded.length > 100_000, 'race sheet unexpectedly tiny');
-  }
+  const match = source.match(/const RACE_PAIR_SHEET = 'data:image\/webp;base64,([^']+)'/);
+  assert.ok(match, 'missing embedded RACE_PAIR_SHEET');
+  const embedded = Buffer.from(match[1], 'base64');
+  const onDisk = readFileSync(join(plugin, 'race_pair_sheet.webp'));
+  assert.deepEqual(embedded, onDisk);
+  assert.ok(embedded.length > 500_000, 'joint race sheet unexpectedly tiny');
+  assert.equal(embedded.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(embedded.toString('ascii', 8, 12), 'WEBP');
+  assert.equal(embedded.toString('ascii', 12, 16), 'VP8X');
+  assert.equal(embedded.readUIntLE(24, 3) + 1, 4816);
+  assert.equal(embedded.readUIntLE(27, 3) + 1, 2100);
+  assert.match(source, /const RACE_PAIR_FRAME = \[602, 300\]/);
+  assert.match(source, /const RACE_PAIR_COLUMNS = 8/);
+  assert.match(source, /const RACE_PAIR_FRAMES = 51/);
+  assert.doesNotMatch(source, /RACE_(LEFT|RIGHT)_SHEET/);
+  assert.doesNotMatch(source, /race_(left|right)_sheet\.webp/);
 });
 
 test('the icon is a valid, suitably small 256x256 PNG', () => {

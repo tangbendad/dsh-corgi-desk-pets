@@ -18,17 +18,23 @@ window.__ModuleLoader__.load({
     const DOG_RIGHT_SKIN1 = '__DOG_RIGHT_SKIN1_B64__';
     const DOG_LEFT_SKIN2 = '__DOG_LEFT_SKIN2_B64__';
     const DOG_RIGHT_SKIN2 = '__DOG_RIGHT_SKIN2_B64__';
-    const RACE_LEFT_SHEET = '__RACE_LEFT_B64__';
-    const RACE_RIGHT_SHEET = '__RACE_RIGHT_B64__';
+    const RACE_PAIR_SHEET = '__RACE_PAIR_B64__';
 
     // Natural 2x dimensions per side and outfit variant (CSS px = half).
     const DOG_DIMS = {
       left: { original: [135, 184], smile: [135, 184], sleep: [135, 184], newyear: [127, 184], racing: [132, 184] },
       right: { original: [115, 196], smile: [106, 196], sleep: [108, 196], newyear: [111, 196], racing: [105, 196] },
     };
-    const RACE_DIMS = { left: [270, 220], right: [233, 181] };
-    const RACE_FRAMES = 51;
-    const raceAvailable = !!RACE_LEFT_SHEET && !!RACE_RIGHT_SHEET;
+    // One joint sprite sheet keeps both karts locked together in every frame.
+    const RACE_PAIR_FRAME = [602, 300];
+    const RACE_PAIR_COLUMNS = 8;
+    const RACE_PAIR_FRAMES = 51;
+    const RACE_PAIR_SCALE = 0.86;
+    const racePairAvailable = !!RACE_PAIR_SHEET;
+    const RACE_PAIR_LAYOUT = raceRenderMetrics(
+      RACE_PAIR_FRAME, RACE_PAIR_FRAMES, RACE_PAIR_COLUMNS, RACE_PAIR_SCALE,
+    );
+    const RACE_PAIR_KEYFRAMES = raceKeyframesCss(RACE_PAIR_LAYOUT, RACE_PAIR_FRAMES);
 
     const CSS = `
 .corgi-pets {
@@ -48,41 +54,6 @@ window.__ModuleLoader__.load({
   touch-action: none;
   --corgi-sway-left: 0deg;
   --corgi-sway-right: 0deg;
-}
-.corgi-pet-bubble {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%) scale(.86);
-  padding: 4px 12px 5px;
-  border: 2px solid #412d23;
-  border-radius: 999px;
-  background: #fffcf7;
-  color: #3d2a21;
-  font: 700 13px/1.25 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
-  letter-spacing: 1px;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  box-shadow: 0 2px 6px rgba(48, 34, 25, .18);
-  transition: opacity .22s ease, transform .22s cubic-bezier(.3, 1.4, .5, 1);
-  z-index: 5;
-}
-.corgi-pet-bubble::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -9px;
-  width: 10px;
-  height: 10px;
-  transform: translateX(-50%) rotate(45deg);
-  border-right: 2px solid #412d23;
-  border-bottom: 2px solid #412d23;
-  background: #fffcf7;
-}
-.corgi-pets[data-phase="typing"] .corgi-pet-bubble {
-  opacity: 1;
-  transform: translateX(-50%) scale(1);
 }
 .corgi-pet {
   position: relative;
@@ -122,10 +93,6 @@ window.__ModuleLoader__.load({
 .corgi-pets[data-phase="typing"] .corgi-pet__sway {
   will-change: transform;
 }
-.corgi-pets[data-phase="typing"] .corgi-pet__photo {
-  opacity: 0;
-  transition: opacity .18s ease;
-}
 .corgi-pet__hop {
   position: relative;
   display: block;
@@ -160,25 +127,6 @@ window.__ModuleLoader__.load({
   opacity: 0;
   transition: opacity .7s ease;
 }
-.corgi-pet__race {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  background-repeat: no-repeat;
-  background-position-x: 0;
-  pointer-events: none;
-  display: none;
-  z-index: 3;
-}
-.corgi-pets[data-phase="typing"] .corgi-pet__race {
-  display: block;
-  animation: corgi-race-play 5.1s steps(51) infinite;
-}
-@keyframes corgi-race-play {
-  from { background-position-x: 0; }
-  to { background-position-x: var(--race-sheet-span); }
-}
 .corgi-pet__shadow {
   position: absolute;
   left: 10%;
@@ -192,6 +140,36 @@ window.__ModuleLoader__.load({
   transform-origin: 50% 50%;
   z-index: 0;
 }
+.corgi-pet__race-pair {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  isolation: isolate;
+}
+.corgi-pets[data-dragging="true"] .corgi-pet__race-pair {
+  cursor: grabbing;
+}
+.corgi-pet__race-pair .corgi-pet__race {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  pointer-events: none;
+  animation: corgi-race-play 5.1s steps(1, end) infinite;
+}
+.corgi-pet__race-pair .corgi-pet__shadow {
+  left: 7%;
+  right: 7%;
+  bottom: -5px;
+  height: 10px;
+}
+${RACE_PAIR_KEYFRAMES}
 .corgi-pets[data-phase="sleeping"] .corgi-pet__photo {
   opacity: 0;
   transform: scale(.985);
@@ -283,8 +261,7 @@ window.__ModuleLoader__.load({
     transition: none !important;
   }
   .corgi-pet__sway { transform: none !important; }
-  .corgi-pets[data-phase="typing"] .corgi-pet__race { animation: none !important; display: none !important; }
-  .corgi-pet-bubble { display: none !important; }
+  .corgi-pet__race-pair .corgi-pet__race { animation: none !important; }
   .corgi-pets[data-phase="sleeping"] .corgi-pet__photo { opacity: 0 !important; transform: none !important; }
   .corgi-pets[data-phase="sleeping"] .corgi-pet__shade { opacity: 1 !important; }
   .corgi-pets[data-phase="sleeping"] .corgi-pet__shadow { opacity: .55 !important; }
@@ -361,7 +338,7 @@ window.__ModuleLoader__.load({
       } catch (error) {}
     }
 
-    function Corgi({ side, src, shadeSrc, dims, race }) {
+    function Corgi({ side, src, shadeSrc, dims }) {
       const bodyStyle = { width: dims[0] + 'px', height: dims[1] + 'px' };
       return h('div', { className: 'corgi-pet corgi-pet--' + side },
         h('div', { className: 'corgi-pet__sway' },
@@ -374,22 +351,27 @@ window.__ModuleLoader__.load({
                 className: 'corgi-pet__shade', src: shadeSrc, alt: '', draggable: false,
                 'aria-hidden': true,
               }),
-              race ? h('div', {
-                className: 'corgi-pet__race',
-                style: {
-                  backgroundImage: 'url(' + race.sheet + ')',
-                  backgroundSize: race.sheetSize[0] + 'px ' + race.sheetSize[1] + 'px',
-                  width: race.dims[0] + 'px',
-                  height: race.dims[1] + 'px',
-                  left: '50%',
-                  bottom: 0,
-                  transform: 'translateX(-50%)',
-                  '--race-sheet-span': -race.sheetSize[0] + 'px',
-                },
-              }) : null,
             ),
           ),
         ),
+        h('span', { className: 'corgi-pet__shadow', 'aria-hidden': true }),
+      );
+    }
+
+    function RacePair() {
+      const [width, height] = RACE_PAIR_LAYOUT.dims;
+      const [sheetWidth, sheetHeight] = RACE_PAIR_LAYOUT.sheetSize;
+      return h('div', {
+        className: 'corgi-pet__race-pair',
+        style: { width: width + 'px', height: height + 'px' },
+      },
+        h('div', {
+          className: 'corgi-pet__race',
+          style: {
+            backgroundImage: 'url(' + RACE_PAIR_SHEET + ')',
+            backgroundSize: sheetWidth + 'px ' + sheetHeight + 'px',
+          },
+        }),
         h('span', { className: 'corgi-pet__shadow', 'aria-hidden': true }),
       );
     }
@@ -583,9 +565,9 @@ window.__ModuleLoader__.load({
           sway.raf = 0;
         };
 
-        // The kart-racing sheet carries the typing animation; the sway loop is
-        // only the fallback for environments where the sheet did not load.
-        sway.target = phase === PET_PHASE.TYPING && !reduced && !raceAvailable ? 1 : 0;
+        // The joint kart-racing sheet carries the typing animation; the sway
+        // loop is only the fallback for environments where the sheet did not load.
+        sway.target = phase === PET_PHASE.TYPING && !reduced && !racePairAvailable ? 1 : 0;
 
         if (phase === PET_PHASE.SLEEPING || phase === PET_PHASE.WAKING) {
           stopAnimationFrame();
@@ -636,13 +618,9 @@ window.__ModuleLoader__.load({
       }, []);
 
       const smileActive = smileUntil > 0;
-      const racing = phase === PET_PHASE.TYPING && !reducedMotion;
+      const racing = phase === PET_PHASE.TYPING && !reducedMotion && racePairAvailable;
       const variant = smileActive ? 'smile' : (skin === 'newyear' ? 'newyear' : skin === 'racing' ? 'racing' : 'original');
       const bodyDims = (side) => {
-        if (racing) {
-          const race = RACE_DIMS[side];
-          return [race[0] / 2, race[1] / 2];
-        }
         const d = DOG_DIMS[side][variant];
         return [d[0] / 2, d[1] / 2];
       };
@@ -652,17 +630,30 @@ window.__ModuleLoader__.load({
           : { original: DOG_RIGHT, smile: DOG_RIGHT_SMILE, newyear: DOG_RIGHT_SKIN1, racing: DOG_RIGHT_SKIN2 };
         return pool[variant] || pool.original;
       };
-      const raceFor = (side) => {
-        const sheet = side === 'left' ? RACE_LEFT_SHEET : RACE_RIGHT_SHEET;
-        if (!sheet) return null;
-        const layout = raceRenderMetrics(RACE_DIMS[side], RACE_FRAMES);
-        return {
-          sheet,
-          sheetSize: layout.sheetSize,
-          dims: layout.dims,
-          frames: RACE_FRAMES,
-        };
-      };
+      React.useEffect(() => {
+        // The racing outfit is one wider element than the standing pair. Keep
+        // a previously dragged pet inside the viewport after the swap.
+        setPosition((previous) => (
+          previous && rootRef.current ? clampPosition(previous.x, previous.y, rootRef.current) : previous
+        ));
+      }, [racing]);
+
+      const pets = racing ? h(RacePair, { key: 'race-pair' }) : [
+        h(Corgi, {
+          key: 'left',
+          side: 'left',
+          src: photoFor('left'),
+          shadeSrc: DOG_LEFT_SLEEP,
+          dims: bodyDims('left'),
+        }),
+        h(Corgi, {
+          key: 'right',
+          side: 'right',
+          src: photoFor('right'),
+          shadeSrc: DOG_RIGHT_SLEEP,
+          dims: bodyDims('right'),
+        }),
+      ];
 
       return h('div', {
         ref: rootRef,
@@ -685,21 +676,7 @@ window.__ModuleLoader__.load({
         onLostPointerCapture,
       },
         h('style', null, CSS),
-        h('div', { className: 'corgi-pet-bubble', 'aria-hidden': true }, '汪汪汪~'),
-        h(Corgi, {
-          side: 'left',
-          src: photoFor('left'),
-          shadeSrc: DOG_LEFT_SLEEP,
-          dims: bodyDims('left'),
-          race: racing ? raceFor('left') : null,
-        }),
-        h(Corgi, {
-          side: 'right',
-          src: photoFor('right'),
-          shadeSrc: DOG_RIGHT_SLEEP,
-          dims: bodyDims('right'),
-          race: racing ? raceFor('right') : null,
-        }),
+        pets,
       );
     }
 
